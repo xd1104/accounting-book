@@ -1,7 +1,7 @@
 ---
 currencySymbol: "$"
 monthStartDay: 1
-lastBackupAt: "2026-09-28T15:08:18.296Z"
+lastBackupAt: "2026-12-04T06:06:08.654Z"
 carryCash: true
 ---
 
