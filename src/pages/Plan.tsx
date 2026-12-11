@@ -48,6 +48,8 @@ export function Plan() {
   const [editing, setEditing] = useState(false)
   /** P2：「轉好了」的戶頭卡預設收合，點開才看到細項（可以反悔取消打勾）。 */
   const [openDone, setOpenDone] = useState<Set<string>>(new Set())
+  /** 全部轉好時整段收成一行（2026-12-11 Benson：轉完還列 5 個存放處太長），點開才列各存放處 */
+  const [allDoneOpenRaw, setAllDoneOpen] = useState(false)
   /** 「零用錢」底下兩條摺疊列各自的展開狀態——畫面狀態，不寫進 IndexedDB。 */
   const [openSection, setOpenSection] = useState<Set<string>>(new Set())
 
@@ -346,6 +348,8 @@ export function Plan() {
   }, [plan, accounts])
 
   const totalCount = plan?.allocations.length ?? 0
+  // 按了「編輯」就一定要看得到各項目（改名稱、刪除都在列上）
+  const allDoneOpen = allDoneOpenRaw || editing
   const transferAllDone = transferRows.length > 0 && transferLeft <= 0
   const splitParts = splitRows.filter((r) => r.amount !== 0)
   const splitSummary = splitParts.length ? (
@@ -773,13 +777,36 @@ export function Plan() {
           )
         })}
 
-        {/* 轉好了：一組都打勾就收成一行，點開可以反悔取消打勾、也能改金額 */}
-        {doneGroups.length > 0 && (
-          <div className="px-1 pt-1 text-[12.5px] font-bold text-muted">
-            轉好了 <span className="text-faint font-normal">{doneGroups.length} 個存放處</span>
-          </div>
+        {/* 全部轉好：整段收成一行 */}
+        {openGroups.length === 0 && doneGroups.length > 0 && !allDoneOpen && (
+          <button
+            onClick={() => setAllDoneOpen(true)}
+            className="w-full min-h-[52px] px-3 bg-surface rounded-3xl flex items-center gap-2 text-left active:bg-surface2 transition"
+          >
+            <span className="w-5 h-5 shrink-0 grid place-items-center rounded-full bg-ok text-on-ok">
+              <IconCheck className="w-3 h-3" />
+            </span>
+            <span className="flex-1 min-w-0 truncate text-[14px] font-semibold">
+              {totalCount} 項都轉好了
+            </span>
+            <span className="text-[14px] text-muted tnum">
+              {money(doneGroups.reduce((n, g) => n + g.total, 0), sym)}
+            </span>
+            <IconChevronR className="w-4 h-4 text-faint shrink-0" />
+          </button>
         )}
-        {doneGroups.map((g) => {
+
+        {/* 轉好了：一組都打勾就收成一行，點開可以反悔取消打勾、也能改金額 */}
+        {doneGroups.length > 0 && (openGroups.length > 0 || allDoneOpen) && (
+          <button
+            onClick={() => openGroups.length === 0 && setAllDoneOpen(false)}
+            className="w-full flex items-center gap-1 px-1 pt-1 text-left text-[12.5px] font-bold text-muted"
+          >
+            轉好了 <span className="text-faint font-normal">{doneGroups.length} 個存放處</span>
+            {openGroups.length === 0 && <IconChevronR className="w-3.5 h-3.5 text-faint rotate-90" />}
+          </button>
+        )}
+        {(openGroups.length > 0 || allDoneOpen) && doneGroups.map((g) => {
           const key = g.walletId ?? 'none'
           const open = openDone.has(key)
           return (
