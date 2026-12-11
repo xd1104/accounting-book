@@ -517,132 +517,7 @@ export function Plan() {
         )}
       </div>
 
-      {/* 本月分配：原本的「還要轉」與「本月分配」是同一份資料列兩次，合成一份依存放處分組的清單。
-          平常點列＝打勾；按「編輯」之後點名稱才開項目編輯器、才出現垃圾桶。 */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between pl-1">
-          <span className="text-[12.5px] font-bold text-muted">
-            本月分配
-            {totalCount > 0 && (
-              <span className="ml-1.5 text-faint font-normal tnum">
-                {editing ? '點名稱可以改項目' : `${totalCount} 項 · 點一下打勾，往左滑刪除`}
-              </span>
-            )}
-          </span>
-          {totalCount > 0 && (
-            <button
-              onClick={() => setEditing((v) => !v)}
-              className={`h-8 px-3 rounded-full text-xs font-semibold active:scale-95 transition ${
-                editing ? 'bg-brand text-on-brand' : 'text-brand active:bg-surface2'
-              }`}
-            >
-              {editing ? '完成' : '編輯'}
-            </button>
-          )}
-        </div>
-
-        {openGroups.map((g) => {
-          const left = g.total - g.done
-          const doneCount = g.rows.filter((r) => r.alloc.done).length
-          return (
-            <div key={g.walletId ?? 'none'} className="bg-surface rounded-3xl p-2">
-              <div className="flex items-center gap-2 px-2 pt-2">
-                <WalletBadge name={g.name} emoji={g.emoji} color={g.color} size={36} />
-                <div className="flex-1 min-w-0">
-                  <div className="text-[15px] font-bold truncate">{g.name}</div>
-                  {/* 一項都還沒轉時也要出一行字。留空白會讓卡片看起來像少載了東西。 */}
-                  <div className="text-[11px] text-muted tnum truncate">
-                    {g.cash
-                      ? '現金，不用轉帳'
-                      : !g.walletId
-                        ? '按「編輯」點名稱，指定要放哪'
-                        : doneCount > 0
-                          ? `已轉 ${doneCount} 項 · ${money(g.done, sym)}`
-                          : '這個戶頭還沒開始轉'}
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="text-[11px] text-muted">{g.cash ? '合計' : '還要轉'}</div>
-                  <div className={`text-[16px] font-extrabold tnum ${g.cash ? '' : 'text-brand'}`}>
-                    {money(g.cash ? g.total : left, sym)}
-                  </div>
-                </div>
-              </div>
-              <div className="h-px bg-line mx-2 mt-2" />
-              <div className="divide-y divide-line">
-                {g.rows.map((row) => (
-                  <AllocRow
-                    key={row.alloc.accountId}
-                    row={row}
-                    sym={sym}
-                    allowance={plan?.allowanceAccountId === row.alloc.accountId}
-                    editing={editing}
-                    onToggle={() => toggleDone(row.alloc.accountId)}
-                    onOpen={() => row.account && setEditingAccount(row.account)}
-                    onAmount={(v) => setAllocation(row.alloc.accountId, v)}
-                    onRemove={() => removeAllocation(row.alloc.accountId)}
-                  />
-                ))}
-              </div>
-            </div>
-          )
-        })}
-
-        {/* 轉好了：一組都打勾就收成一行，點開可以反悔取消打勾、也能改金額 */}
-        {doneGroups.length > 0 && (
-          <div className="px-1 pt-1 text-[12.5px] font-bold text-muted">
-            轉好了 <span className="text-faint font-normal">{doneGroups.length} 個存放處</span>
-          </div>
-        )}
-        {doneGroups.map((g) => {
-          const key = g.walletId ?? 'none'
-          const open = openDone.has(key)
-          return (
-            <div key={key} className="bg-surface rounded-3xl overflow-hidden">
-              <button
-                onClick={() => toggleOpenDone(key)}
-                className="w-full min-h-[52px] px-3 flex items-center gap-2 text-left active:bg-surface2 transition"
-              >
-                <span className="w-5 h-5 shrink-0 grid place-items-center rounded-full bg-ok text-on-ok">
-                  <IconCheck className="w-3 h-3" />
-                </span>
-                <WalletBadge name={g.name} emoji={g.emoji} color={g.color} size={22} />
-                <span className="flex-1 min-w-0 truncate text-[14px] text-muted">{g.name}</span>
-                <span className="text-[14px] text-muted tnum">{money(g.total, sym)}</span>
-                <IconChevronR
-                  className={`w-4 h-4 text-faint shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
-                />
-              </button>
-              {open && (
-                <div className="px-2 pb-1 divide-y divide-line">
-                  {g.rows.map((row) => (
-                    <AllocRow
-                      key={row.alloc.accountId}
-                      row={row}
-                      sym={sym}
-                      allowance={plan?.allowanceAccountId === row.alloc.accountId}
-                      editing={editing}
-                      onToggle={() => toggleDone(row.alloc.accountId)}
-                      onOpen={() => row.account && setEditingAccount(row.account)}
-                      onAmount={(v) => setAllocation(row.alloc.accountId, v)}
-                      onRemove={() => removeAllocation(row.alloc.accountId)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )
-        })}
-
-        <button
-          onClick={() => (unused.length > 0 ? setPicking(true) : setEditingAccount('new'))}
-          className="w-full h-11 rounded-2xl text-sm font-medium text-brand flex items-center justify-center gap-1 active:bg-surface2"
-        >
-          <IconPlus className="w-4 h-4" /> 新增分配項目
-        </button>
-      </div>
-
-      {/* 零用錢：幾個月才動一次的設定，收成兩條摺疊列 */}
+      {/* 零用錢：幾個月才動一次的設定，收成兩條摺疊列。2026-12-11 Benson 要放在本月分配上面 */}
       <div>
         <div className="px-1 pb-2 text-[12.5px] font-bold text-muted">零用錢</div>
         <div className="bg-surface rounded-3xl divide-y divide-line overflow-hidden">
@@ -825,6 +700,131 @@ export function Plan() {
             </CollapsibleRow>
           )}
         </div>
+      </div>
+
+      {/* 本月分配：原本的「還要轉」與「本月分配」是同一份資料列兩次，合成一份依存放處分組的清單。
+          平常點列＝打勾；按「編輯」之後點名稱才開項目編輯器、才出現垃圾桶。 */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between pl-1">
+          <span className="text-[12.5px] font-bold text-muted">
+            本月分配
+            {totalCount > 0 && (
+              <span className="ml-1.5 text-faint font-normal tnum">
+                {editing ? '點名稱可以改項目' : `${totalCount} 項 · 點一下打勾，往左滑刪除`}
+              </span>
+            )}
+          </span>
+          {totalCount > 0 && (
+            <button
+              onClick={() => setEditing((v) => !v)}
+              className={`h-8 px-3 rounded-full text-xs font-semibold active:scale-95 transition ${
+                editing ? 'bg-brand text-on-brand' : 'text-brand active:bg-surface2'
+              }`}
+            >
+              {editing ? '完成' : '編輯'}
+            </button>
+          )}
+        </div>
+
+        {openGroups.map((g) => {
+          const left = g.total - g.done
+          const doneCount = g.rows.filter((r) => r.alloc.done).length
+          return (
+            <div key={g.walletId ?? 'none'} className="bg-surface rounded-3xl p-2">
+              <div className="flex items-center gap-2 px-2 pt-2">
+                <WalletBadge name={g.name} emoji={g.emoji} color={g.color} size={36} />
+                <div className="flex-1 min-w-0">
+                  <div className="text-[15px] font-bold truncate">{g.name}</div>
+                  {/* 一項都還沒轉時也要出一行字。留空白會讓卡片看起來像少載了東西。 */}
+                  <div className="text-[11px] text-muted tnum truncate">
+                    {g.cash
+                      ? '現金，不用轉帳'
+                      : !g.walletId
+                        ? '按「編輯」點名稱，指定要放哪'
+                        : doneCount > 0
+                          ? `已轉 ${doneCount} 項 · ${money(g.done, sym)}`
+                          : '這個戶頭還沒開始轉'}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-[11px] text-muted">{g.cash ? '合計' : '還要轉'}</div>
+                  <div className={`text-[16px] font-extrabold tnum ${g.cash ? '' : 'text-brand'}`}>
+                    {money(g.cash ? g.total : left, sym)}
+                  </div>
+                </div>
+              </div>
+              <div className="h-px bg-line mx-2 mt-2" />
+              <div className="divide-y divide-line">
+                {g.rows.map((row) => (
+                  <AllocRow
+                    key={row.alloc.accountId}
+                    row={row}
+                    sym={sym}
+                    allowance={plan?.allowanceAccountId === row.alloc.accountId}
+                    editing={editing}
+                    onToggle={() => toggleDone(row.alloc.accountId)}
+                    onOpen={() => row.account && setEditingAccount(row.account)}
+                    onAmount={(v) => setAllocation(row.alloc.accountId, v)}
+                    onRemove={() => removeAllocation(row.alloc.accountId)}
+                  />
+                ))}
+              </div>
+            </div>
+          )
+        })}
+
+        {/* 轉好了：一組都打勾就收成一行，點開可以反悔取消打勾、也能改金額 */}
+        {doneGroups.length > 0 && (
+          <div className="px-1 pt-1 text-[12.5px] font-bold text-muted">
+            轉好了 <span className="text-faint font-normal">{doneGroups.length} 個存放處</span>
+          </div>
+        )}
+        {doneGroups.map((g) => {
+          const key = g.walletId ?? 'none'
+          const open = openDone.has(key)
+          return (
+            <div key={key} className="bg-surface rounded-3xl overflow-hidden">
+              <button
+                onClick={() => toggleOpenDone(key)}
+                className="w-full min-h-[52px] px-3 flex items-center gap-2 text-left active:bg-surface2 transition"
+              >
+                <span className="w-5 h-5 shrink-0 grid place-items-center rounded-full bg-ok text-on-ok">
+                  <IconCheck className="w-3 h-3" />
+                </span>
+                <WalletBadge name={g.name} emoji={g.emoji} color={g.color} size={22} />
+                <span className="flex-1 min-w-0 truncate text-[14px] text-muted">{g.name}</span>
+                <span className="text-[14px] text-muted tnum">{money(g.total, sym)}</span>
+                <IconChevronR
+                  className={`w-4 h-4 text-faint shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
+                />
+              </button>
+              {open && (
+                <div className="px-2 pb-1 divide-y divide-line">
+                  {g.rows.map((row) => (
+                    <AllocRow
+                      key={row.alloc.accountId}
+                      row={row}
+                      sym={sym}
+                      allowance={plan?.allowanceAccountId === row.alloc.accountId}
+                      editing={editing}
+                      onToggle={() => toggleDone(row.alloc.accountId)}
+                      onOpen={() => row.account && setEditingAccount(row.account)}
+                      onAmount={(v) => setAllocation(row.alloc.accountId, v)}
+                      onRemove={() => removeAllocation(row.alloc.accountId)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+
+        <button
+          onClick={() => (unused.length > 0 ? setPicking(true) : setEditingAccount('new'))}
+          className="w-full h-11 rounded-2xl text-sm font-medium text-brand flex items-center justify-center gap-1 active:bg-surface2"
+        >
+          <IconPlus className="w-4 h-4" /> 新增分配項目
+        </button>
       </div>
 
       {/* pick an existing item, or make a new one */}
