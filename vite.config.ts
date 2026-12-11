@@ -42,10 +42,15 @@ function stampServiceWorker(stamp: string): Plugin {
     // public/ is copied as part of the write step, so patch after it lands.
     writeBundle: {
       order: 'post',
-      async handler(options) {
+      async handler(options, bundle) {
         const path = `${options.dir ?? 'dist'}/sw.js`
+        // 打包出來的 JS／CSS 清單塞進 sw.js，安裝時就先存起來（離線第一次也開得起來）
+        const assets = Object.keys(bundle)
+          .filter((f) => f.startsWith('assets/') && /\.(js|css)$/.test(f))
+          .map((f) => `./${f}`)
         try {
-          await writeFile(path, patch(await readFile(path, 'utf8')))
+          const code = patch(await readFile(path, 'utf8')).replace('/*__ASSETS__*/ []', JSON.stringify(assets))
+          await writeFile(path, code)
         } catch {
           /* no service worker in this build */
         }

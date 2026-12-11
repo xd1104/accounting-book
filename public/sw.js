@@ -21,6 +21,13 @@ const CACHE = `accounting-book-${STAMP}`
  */
 const NAV_TIMEOUT = 2000
 
+/**
+ * 打包出來的 JS／CSS（檔名帶 hash），build 時由 vite.config.ts 填進來。
+ * 安裝時就一起存：不然第一次開啟時 SW 還沒接管，這些檔案沒進快取，
+ * 接著馬上離線就會永遠空白（2026-12-11 修，原本列在 CLAUDE.md 待辦）。
+ */
+const ASSETS = /*__ASSETS__*/ []
+
 const SHELL = [
   './',
   './index.html',
@@ -34,7 +41,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(SHELL))
+      .then((c) => c.addAll(SHELL).then(() => c.addAll(ASSETS).catch(() => {})))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting()),
   )

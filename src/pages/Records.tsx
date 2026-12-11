@@ -8,17 +8,32 @@ import { useDeleteTxn } from '../lib/useDeleteTxn'
 import { IconChevronL, IconChevronR } from '../components/icons'
 import type { Txn } from '../lib/types'
 import { WalletBadge } from '../components/WalletBadge'
+import { Sheet } from '../components/Sheet'
+import { reconcileTxn } from '../lib/reconcile'
+import type { WalletBalance } from '../lib/budget'
 
 type Filter = 'all' | 'expense' | 'income'
 
 export function Records({ onEditTxn }: { onEditTxn: (id: string) => void }) {
   const removeTxn = useDeleteTxn()
-  const { data } = useStore()
+  const { data, addTxn } = useStore()
   const sym = data.settings.currencySymbol
   const [month, setMonth] = useState(() => currentPeriod(data.settings.monthStartDay))
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  /** 錢包對帳：輸入實際有多少，差多少自動補一筆 */
+  const [checking, setChecking] = useState<WalletBalance | null>(null)
+  const [actual, setActual] = useState('')
+  const isNow = month === currentPeriod(data.settings.monthStartDay)
+  const actualN = actual.trim() === '' ? null : Number(actual.replace(/[^\d]/g, ''))
+  const diff = checking && actualN != null ? Math.round(checking.left - actualN) : null
+  const saveCheck = () => {
+    if (!checking?.walletId || actualN == null) return
+    const t = reconcileTxn(data, month, checking.walletId, checking.left, actualN)
+    if (t) addTxn(t)
+    setChecking(null)
+  }
 
   const s = useMemo(() => summarize(data, month), [data, month])
   const walletRows = useMemo(() => allowanceByWallet(data, month), [data, month])
@@ -113,6 +128,7 @@ export function Records({ onEditTxn }: { onEditTxn: (id: string) => void }) {
               <div key={r.walletId ?? 'none'} className="flex items-center gap-2 text-sm">
                 <WalletBadge name={r.name} emoji={r.emoji} color={r.color} size={24} />
                 <span className="flex-1 min-w-0 truncate text-muted">{r.name}</span>
+
                 {r.allocated > 0 || r.income > 0 || r.carriedIn !== 0 ? (
                   <>
                     <span className="text-[11px] text-faint tnum">
@@ -139,6 +155,21 @@ export function Records({ onEditTxn }: { onEditTxn: (id: string) => void }) {
                 )}
               </div>
             ))}
+            {isNow &&
+              walletRows
+                .filter((r) => r.kind === 'cash' && r.walletId)
+                .map((r) => (
+                  <button
+                    key={`chk-${r.walletId}`}
+                    onClick={() => {
+                      setChecking(r)
+                      setActual('')
+                    }}
+                    className="w-full h-9 mt-1 rounded-xl bg-surface2 text-[13px] font-semibold text-brand active:scale-[0.98] transition"
+                  >
+                    {r.emoji} {r.name}對帳
+                  </button>
+                ))}
           </div>
         )}
       </div>
@@ -200,6 +231,38 @@ export function Records({ onEditTxn }: { onEditTxn: (id: string) => void }) {
           )
         })
       )}
+
+      <Sheet
+        open={checking != null}
+        onClose={() => setChecking(null)}
+        title={checking ? `${checking.emoji} ${checking.name}對帳` : ''}
+        footer={
+          <button
+            onClick={saveCheck}
+            disabled={actualN == null}
+            className="w-full h-12 rounded-2xl bg-brand text-on-brand font-semibold disabled:bg-surface2 disabled:text-muted active:scale-[0.98] transition"
+          >
+            {diff == null ? '輸入實際金額' : diff === 0 ? '剛好，不用補' : diff > 0 ? `補一筆支出 ${money(diff, sym)}` : `補一筆收入 ${money(-diff, sym)}`}
+          </button>
+        }
+      >
+        {checking && (
+          <div className="space-y-2 pb-2">
+            <div className="flex justify-between px-1 text-sm">
+              <span className="text-muted">App 算的</span>
+              <span className="tnum font-semibold">{money(checking.left, sym)}</span>
+            </div>
+            <input
+              value={actualN == null ? '' : actualN.toLocaleString('en-US')}
+              onChange={(e) => setActual(e.target.value)}
+              inputMode="numeric"
+              autoFocus
+              placeholder="錢包實際有多少"
+              className="w-full h-14 px-4 rounded-2xl bg-surface2 text-2xl font-semibold tnum outline-none placeholder:text-faint placeholder:font-normal placeholder:text-base"
+            />
+          </div>
+        )}
+      </Sheet>
     </div>
   )
 }

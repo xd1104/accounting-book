@@ -303,3 +303,7 @@ textarea {
     animation: none;
   }
 }
+
+/* 橫向捲動的一排按鈕（記一筆的常用）不顯示捲軸 */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

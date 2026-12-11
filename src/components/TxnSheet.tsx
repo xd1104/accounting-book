@@ -13,6 +13,7 @@ import { compressImage, deletePhotos, putPhoto } from '../lib/photos'
 import { PhotoThumb, PhotoViewer } from './Photo'
 import { WalletBadge } from './WalletBadge'
 import { useDeleteTxn } from '../lib/useDeleteTxn'
+import { RECONCILE_NOTE } from '../lib/reconcile'
 
 interface Props {
   open: boolean
@@ -82,6 +83,38 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
     const list = data.categories.filter((c) => c.type === t && !c.archived)
     if (recent && list.some((c) => c.id === recent.categoryId)) return recent.categoryId
     return list.sort((a, b) => a.order - b.order)[0]?.id ?? ''
+  }
+
+  /**
+   * 常用：最近 120 天同一種（支出／收入）記過 2 次以上的說明，最多 6 個（2026-12-11，
+   * 他「加油」記了 10 次、「停車費」7 次）。點一下帶入說明＋上次用的分類與付款處，只剩打金額。
+   */
+  const quick = useMemo(() => {
+    const since = addDays(today(), -120)
+    const map = new Map<string, { note: string; n: number; categoryId: string; walletId: string | null; at: string }>()
+    for (const t of data.txns) {
+      const note = t.note.trim()
+      if (t.type !== type || !note || note.includes('\n') || note.length > 12 || t.date < since) continue
+      // 對帳補的（新：對帳差額；舊：他手打的「差額」「與錢包差異」）不算常用
+      if (note === RECONCILE_NOTE || /差額|差異/.test(note)) continue
+      const q = map.get(note)
+      if (!q) map.set(note, { note, n: 1, categoryId: t.categoryId, walletId: t.walletId, at: t.createdAt })
+      else {
+        q.n++
+        if (t.createdAt > q.at) Object.assign(q, { categoryId: t.categoryId, walletId: t.walletId, at: t.createdAt })
+      }
+    }
+    return [...map.values()]
+      .filter((q) => q.n >= 2 && categories.some((c) => c.id === q.categoryId))
+      .sort((a, b) => b.n - a.n || b.at.localeCompare(a.at))
+      .slice(0, 6)
+  }, [data.txns, type, categories])
+
+  const pickQuick = (q: { note: string; categoryId: string; walletId: string | null }) => {
+    setNote(q.note)
+    setCategoryId(q.categoryId)
+    if (q.walletId && wallets.some((w) => w.id === q.walletId)) setWalletId(q.walletId)
+    setPadOpen(true)
   }
 
   // Reset the form each time the sheet opens.
@@ -236,6 +269,22 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
           </button>
         )}
       </div>
+
+      {!editing && quick.length > 0 && (
+        <div className="no-scrollbar flex gap-1.5 mt-2 overflow-x-auto -mx-1 px-1 pb-0.5">
+          {quick.map((q) => (
+            <button
+              key={q.note}
+              onClick={() => pickQuick(q)}
+              className={`shrink-0 h-8 px-3 rounded-full text-[13px] font-medium transition active:scale-95 ${
+                note === q.note ? 'bg-brand text-on-brand' : 'bg-surface2 text-ink'
+              }`}
+            >
+              {data.categories.find((c) => c.id === q.categoryId)?.emoji} {q.note}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 1. date — first, the way the form is filled in */}
       <div className="flex gap-2 mt-2">
