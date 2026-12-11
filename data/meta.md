@@ -55,4 +55,4 @@ carryCash: true
 
 ## 基金
 
-- {"id":"58b2af1b-aad0-40b5-92b3-df17418942f5","accountId":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","type":"in","amount":2000,"note":"起始金額","date":"2026-12-11","createdAt":"2026-12-11T08:40:00.000Z"}
+- {"accountId":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","type":"in","amount":2000,"note":"12月存","date":"2026-12-11","id":"5efdfb7a-6853-496c-8bb3-44b3b98983a6","createdAt":"2026-12-11T08:33:25.084Z"}
