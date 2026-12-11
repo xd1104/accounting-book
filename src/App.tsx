@@ -13,6 +13,7 @@ import { Accounts } from './pages/Accounts'
 import { Categories } from './pages/Categories'
 import { Wallets } from './pages/Wallets'
 import { Sync } from './pages/Sync'
+import { Fund } from './pages/Fund'
 import { TxnSheet } from './components/TxnSheet'
 import { UpdateBanner } from './components/UpdateBanner'
 import { UndoToast } from './components/UndoToast'
@@ -62,7 +63,10 @@ export function App() {
     [data, planMonth],
   )
 
-  const subTitle = SUB_PAGES[base]
+  // 獨立帳本：/fund/<分配項目 id>，標題用項目名稱
+  const fundId = segment(base, '/fund')
+  const fundAcc = fundId ? data.accounts.find((a) => a.id === fundId) : undefined
+  const subTitle = SUB_PAGES[base] ?? (fundId ? `${fundAcc?.emoji ?? ''} ${fundAcc?.name ?? ''}`.trim() || '帳本' : undefined)
   const isTab = TABS.some((t) => t.path === base)
   // 首頁與明細頁改成自己畫一行有內容的標題（日期 / 明細＋搜尋），這裡就不用再疊一層
   // 「首頁」「明細」的分頁名了——那正是兩行沒資訊的問題。統計、設定還沒有自己的標題列，
@@ -137,6 +141,7 @@ export function App() {
         {base === '/wallets' && <Wallets />}
         {base === '/categories' && <Categories />}
         {base === '/sync' && <Sync />}
+        {fundId && <Fund accountId={fundId} />}
       </main>
 
       {isTab && (

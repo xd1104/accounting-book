@@ -26,7 +26,7 @@ carryCash: true
 - {"name":"電話費","emoji":"📱","color":"#84cc16","kind":"fixed","id":"8f6ffd97-8858-4fe8-bbd7-bb193a31cff1","order":8,"walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73"}
 - {"name":"旅遊費","emoji":"❤️","color":"#3b82f6","kind":"saving","id":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","order":9,"walletId":"db4467f8-894c-4604-8201-9df975cdaf57"}
 - {"name":"保險","emoji":"🏥","color":"#ec4899","kind":"fixed","id":"ff147f92-b2bd-4985-8209-62fc403b3dfb","order":10,"walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73"}
-- {"name":"出國基金","emoji":"✈️","color":"#f97316","kind":"other","id":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","order":11,"walletId":"db4467f8-894c-4604-8201-9df975cdaf57"}
+- {"name":"出國基金","emoji":"✈️","color":"#f97316","kind":"other","id":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","order":11,"walletId":"db4467f8-894c-4604-8201-9df975cdaf57","ledgerSince":"2026-12-10T16:00:00.000Z"}
 - {"name":"還黏錢","emoji":"🐶","color":"#14b8a6","kind":"other","walletId":"6ef8599e-8f5f-4699-a07a-15ebaed3a7da","id":"042a3128-3a5f-456d-bb2f-df22c25d8a4f","order":12}
 - {"name":"卡費","emoji":"💳","color":"#8b5cf6","kind":"fixed","walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73","id":"8b3d1549-71c8-42cf-ba4d-c41c5d38ff6a","order":13}
 
@@ -52,3 +52,7 @@ carryCash: true
 - {"name":"還錢","emoji":"🐶","color":"#14b8a6","type":"income","id":"9d126baa-2ac3-43c2-8bf9-e264f8c35ec1","order":12}
 - {"name":"銀太郎","emoji":"🛵","color":"#6b7280","type":"expense","id":"fbe01c89-bc8c-498b-9c59-c0c1539007a1","order":13}
 - {"name":"漂亮","emoji":"💄","color":"#ec4899","type":"expense","id":"f24888bc-7c87-4367-ab98-69b977a8496e","order":14}
+
+## 基金
+
+- {"id":"58b2af1b-aad0-40b5-92b3-df17418942f5","accountId":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","type":"in","amount":2000,"note":"起始金額","date":"2026-12-11","createdAt":"2026-12-11T08:40:00.000Z"}

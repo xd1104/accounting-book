@@ -1,4 +1,4 @@
-import type { Account, AppData, Category, IncomeItem, MonthPlan, Settings, Txn, Wallet } from './types'
+import type { Account, AppData, Category, FundEntry, IncomeItem, MonthPlan, Settings, Txn, Wallet } from './types'
 import { DEFAULT_SETTINGS, emptyData } from './defaults'
 
 /**
@@ -102,6 +102,7 @@ export interface Meta {
   wallets: Wallet[]
   accounts: Account[]
   categories: Category[]
+  fund: FundEntry[]
   updatedAt: string
 }
 
@@ -120,7 +121,9 @@ export function serializeMeta(d: AppData): string {
     }) +
     section('存放處', d.wallets) +
     section('分配項目', d.accounts) +
-    section('分類', d.categories)
+    section('分類', d.categories) +
+    // 只有用了獨立帳本才寫這段，沒用的人 meta.md 內容不變（不然會被當成改過去同步）
+    (d.fund?.length ? section('基金', d.fund) : '')
   )
 }
 
@@ -130,6 +133,7 @@ export function parseMeta(text: string): Meta {
   const wallets = parseSection(body, '存放處') as Wallet[]
   const accounts = parseSection(body, '分配項目') as Account[]
   const categories = parseSection(body, '分類') as Category[]
+  const fund = (parseSection(body, '基金') as FundEntry[]).filter((e) => e && e.id && e.accountId)
   return {
     settings: {
       ...DEFAULT_SETTINGS,
@@ -142,6 +146,7 @@ export function parseMeta(text: string): Meta {
     wallets: wallets.length ? wallets : base.wallets,
     accounts: accounts.length ? accounts : base.accounts,
     categories: categories.length ? categories : base.categories,
+    fund,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -223,6 +228,7 @@ export function assemble(meta: Meta, months: MonthFile[]): AppData {
     wallets: meta.wallets,
     accounts: meta.accounts,
     categories: meta.categories,
+    fund: meta.fund,
     plans,
     txns,
     updatedAt: meta.updatedAt,

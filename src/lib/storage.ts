@@ -66,6 +66,7 @@ export function migrate(raw: unknown): AppData {
     accounts,
     plans: d.plans && typeof d.plans === 'object' ? d.plans : {},
     txns,
+    fund: Array.isArray(d.fund) ? d.fund : [],
     settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) },
     updatedAt: typeof d.updatedAt === 'string' ? d.updatedAt : new Date().toISOString(),
   }

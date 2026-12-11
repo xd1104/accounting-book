@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Account, Allocation, AllocationSplit, AppData, Category, IncomeItem, MonthPlan, Settings, Txn, Wallet } from './lib/types'
+import type { Account, Allocation, AllocationSplit, AppData, Category, FundEntry, IncomeItem, MonthPlan, Settings, Txn, Wallet } from './lib/types'
 import { LocalStorageAdapter } from './lib/storage'
 import type { StorageAdapter } from './lib/storage'
 import { emptyData, uid } from './lib/defaults'
@@ -22,6 +22,11 @@ interface Store {
   deleteTxn: (id: string, opts?: { keepPhotos?: boolean }) => void
   /** 把剛刪掉的記錄原封不動放回來（同一個 id）。 */
   restoreTxn: (txn: Txn) => void
+
+  /** 獨立帳本（出國基金）的存入／拿出，跟日常記錄分開 */
+  addFund: (e: Omit<FundEntry, 'id' | 'createdAt'>) => void
+  deleteFund: (id: string) => void
+  restoreFund: (e: FundEntry) => void
 
   savePlan: (plan: MonthPlan) => void
   /** 把剛刪掉的分配項目放回那個月份的原位置。用 mutate 讀最新資料，不怕閉包過期。 */
@@ -309,6 +314,17 @@ export function StoreProvider({
       },
       restoreTxn(txn) {
         mutate((d) => (d.txns.some((t) => t.id === txn.id) ? d : { ...d, txns: [...d.txns, txn] }))
+      },
+
+      addFund(e) {
+        const entry: FundEntry = { ...e, id: uid(), createdAt: new Date().toISOString() }
+        mutate((d) => ({ ...d, fund: [...(d.fund ?? []), entry] }))
+      },
+      deleteFund(id) {
+        mutate((d) => ({ ...d, fund: (d.fund ?? []).filter((x) => x.id !== id) }))
+      },
+      restoreFund(e) {
+        mutate((d) => (d.fund?.some((x) => x.id === e.id) ? d : { ...d, fund: [...(d.fund ?? []), e] }))
       },
 
       savePlan(plan) {

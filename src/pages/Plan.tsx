@@ -14,6 +14,8 @@ import { Ring } from '../components/Ring'
 import { SwipeRow } from '../components/SwipeRow'
 import { WalletBadge } from '../components/WalletBadge'
 import { showUndo } from '../lib/undo'
+import { fundRows, fundTotals } from '../lib/fund'
+import { push } from '../router'
 
 /** 分配項目在某個存放處裡的一筆——拆分過的項目在每個存放處各出現一筆，金額只算那一份。 */
 interface ListRow {
@@ -826,6 +828,34 @@ export function Plan() {
           )}
         </div>
       </div>
+
+      {/* 獨立帳本（出國基金）：點進去看已存／已用、記存入拿出 */}
+      {data.accounts.some((a) => a.ledgerSince && !a.archived) && (
+        <div className="bg-surface rounded-[22px] p-2">
+          {data.accounts
+            .filter((a) => a.ledgerSince && !a.archived)
+            .map((a) => {
+              const left = fundTotals(fundRows(data, a.id)).left
+              return (
+                <button
+                  key={a.id}
+                  onClick={() => push(`/fund/${a.id}`)}
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl text-left active:bg-surface2"
+                >
+                  <span
+                    className="w-10 h-10 grid place-items-center rounded-full text-lg"
+                    style={{ background: `${a.color}22` }}
+                  >
+                    {a.emoji}
+                  </span>
+                  <span className="flex-1 font-medium truncate">{a.name}</span>
+                  <span className="tnum font-semibold">{money(left, data.settings.currencySymbol)}</span>
+                  <IconChevronR className="w-4 h-4 text-faint" />
+                </button>
+              )
+            })}
+        </div>
+      )}
 
       {/* pick an existing item, or make a new one */}
       <Sheet open={picking} onClose={() => setPicking(false)} title="加入哪個項目？">

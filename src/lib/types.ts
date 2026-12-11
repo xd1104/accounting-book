@@ -37,6 +37,22 @@ export interface Account {
   walletId: string | null
   order: number
   archived?: boolean
+  /**
+   * 有值＝這個項目有自己的存入／拿出帳本（例如出國基金），從這個時間點開始算。
+   * 之後每月分配打勾的錢自動算存入；拿出來用的錢記在 AppData.fund，不混進日常記錄。
+   */
+  ledgerSince?: string
+}
+
+/** 獨立帳本的一筆：手動存入或拿出。每月分配的存入是算出來的，不存在這裡。 */
+export interface FundEntry {
+  id: string
+  accountId: string
+  type: 'in' | 'out'
+  amount: number
+  note: string
+  date: string // 'YYYY-MM-DD'
+  createdAt: string
 }
 
 /** 一筆分配拆到多個存放處，例如零用錢一半現金一半在戶頭 */
@@ -117,6 +133,8 @@ export interface AppData {
   /** key = 'YYYY-MM' */
   plans: Record<string, MonthPlan>
   txns: Txn[]
+  /** 獨立帳本（出國基金等）的手動存入／拿出 */
+  fund?: FundEntry[]
   settings: Settings
   updatedAt: string
 }
