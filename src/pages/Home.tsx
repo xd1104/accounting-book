@@ -9,6 +9,7 @@ import { useDeleteTxn } from '../lib/useDeleteTxn'
 import { IconGear } from '../components/icons'
 import { push } from '../router'
 import { BackupChip, BackupPanel } from '../components/BackupBanner'
+import { FundCards } from './Fund'
 
 export function Home({ onEditTxn }: { onEditTxn: (id: string) => void }) {
   const removeTxn = useDeleteTxn()
@@ -140,6 +141,9 @@ export function Home({ onEditTxn }: { onEditTxn: (id: string) => void }) {
           </div>
         </div>
       </div>
+
+      {/* 出國基金（2026-12-11 Benson：放首頁）：剩多少，點進去記存入／拿出 */}
+      <FundCards />
 
       {/* today's records */}
       <div className="bg-surface rounded-3xl p-2">

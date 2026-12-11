@@ -6,6 +6,41 @@ import { formatDateLabel, today } from '../lib/date'
 import { Sheet } from '../components/Sheet'
 import { SwipeRow } from '../components/SwipeRow'
 import { showUndo } from '../lib/undo'
+import { IconChevronR } from '../components/icons'
+import { push } from '../router'
+
+/** 首頁上的入口卡：每個有獨立帳本的項目一列，顯示剩多少，點進去看明細。 */
+export function FundCards() {
+  const { data } = useStore()
+  const list = data.accounts.filter((a) => a.ledgerSince && !a.archived)
+  if (!list.length) return null
+  return (
+    <div className="bg-surface rounded-3xl p-2">
+      {list.map((a) => {
+        const left = fundTotals(fundRows(data, a.id)).left
+        return (
+          <button
+            key={a.id}
+            onClick={() => push(`/fund/${a.id}`)}
+            className="w-full flex items-center gap-3 p-3 rounded-2xl text-left active:bg-surface2"
+          >
+            <span
+              className="w-10 h-10 grid place-items-center rounded-full text-lg"
+              style={{ background: `${a.color}22` }}
+            >
+              {a.emoji}
+            </span>
+            <span className="flex-1 font-medium truncate">{a.name}</span>
+            <span className={`tnum font-semibold ${left < 0 ? 'text-bad' : ''}`}>
+              {money(left, data.settings.currencySymbol)}
+            </span>
+            <IconChevronR className="w-4 h-4 text-faint" />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 /**
  * 獨立帳本（出國基金）：已存／已用／剩下＋每一筆進出。
