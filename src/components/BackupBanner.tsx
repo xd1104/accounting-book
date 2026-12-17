@@ -15,7 +15,7 @@ import { backupStatus, cloudState } from '../lib/persist'
  */
 function useBackupInfo() {
   const { data, sync } = useStore()
-  const cloud = cloudState(sync.status, !!sync.config)
+  const cloud = cloudState(sync.status, !!sync.config, sync.failingSince)
   const status = backupStatus(data.txns.length, data.settings.lastBackupAt, cloud)
   return { status, cloud }
 }

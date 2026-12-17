@@ -16,6 +16,7 @@ import {
   serializeMonth,
 } from './mdstore'
 import type { Meta, MonthFile } from './mdstore'
+import { mergeMeta, mergeMonth } from './merge3'
 
 const CONFIG_KEY = 'accounting-book/sync/v1'
 
@@ -77,7 +78,7 @@ interface RemoteSnapshot {
  * 三年份一次同步要十秒以上。
  *
  * 沒抓內容的月份記在 `skipped`：合併只會用到「sha 有變」的月份（那些一定抓過），
- * 所以平常不必補；只有衝突畫面要報「雲端有幾筆」時才補，見 `fillSkipped`。
+ * 所以不必補。
  */
 async function readRemote(cfg: SyncConfig, lazy = false): Promise<RemoteSnapshot> {
   const metaFile = await getFile(cfg, META_PATH)
@@ -112,35 +113,6 @@ async function readRemote(cfg: SyncConfig, lazy = false): Promise<RemoteSnapshot
   }
 }
 
-/**
- * 把懶讀時跳過的月份補抓回來。
- *
- * 只有衝突畫面需要：那個畫面會顯示「雲端 N 筆記錄 · 覆蓋這台裝置」，
- * 而按下去就會蓋掉這台還沒上傳的修改 —— 在一個選錯就會弄丟資料的畫面上
- * 少報一筆都不行。衝突本來就少見，多幾個請求換一個一定正確的數字很划算。
- */
-async function fillSkipped(cfg: SyncConfig, remote: RemoteSnapshot): Promise<RemoteSnapshot> {
-  if (!remote.skipped.length) return remote
-  const months = [...remote.months]
-  for (const month of remote.skipped) {
-    const f = await getFile(cfg, monthPath(month))
-    if (f) months.push(parseMonth(month, f.text))
-  }
-  return { ...remote, months, skipped: [] }
-}
-
-/**
- * One round of sync, file by file.
- *
- * Splitting the ledger by month means "who changed what" is answered per file:
- * a month only the remote touched is pulled, a month only this device touched is
- * pushed, and a conflict is limited to the months that genuinely moved on both
- * sides instead of the whole ledger.
- *
- * `hasLocalHistory` is false on a device that has never stored anything — its
- * data is just the seeded defaults. Without that distinction a fresh phone would
- * look "locally modified" and every first sync would open with a bogus conflict.
- */
 export async function syncOnce(
   cfg: SyncConfig,
   local: AppData,
@@ -200,22 +172,18 @@ export async function syncOnce(
     else if (localMoved) toPush.push(path)
   }
 
-  if (conflicts.length) {
-    // 這裡才把跳過的月份補齊 —— 衝突畫面要報的「雲端有幾筆」必須是完整的。
-    const full = await fillSkipped(cfg, remote)
-    const fullRemote =
-      full === remote
-        ? remoteData
-        : assemble(full.meta ?? parseMeta(serializeMeta(local)), full.months)
-    return { action: 'conflict', paths: conflicts, remote: fullRemote }
-  }
-
-  if (!toPush.length && !toPull.length) return { action: 'inSync' }
+  if (!toPush.length && !toPull.length && !conflicts.length) return { action: 'inSync' }
 
   // Pull first so pushes are built on top of the newest remote state.
   let merged = local
   if (toPull.length) {
     merged = mergeFiles(local, remoteData, toPull, remote)
+  }
+
+  // 兩邊都改了同一個檔：逐筆三方合併（不再叫人選留哪份），合併結果推回雲端。
+  for (const path of conflicts) {
+    merged = mergeConflict(merged, path, cfg.shas[`${path}#local`], remote)
+    toPush.push(path)
   }
 
   const nextShas: Record<string, string> = { ...cfg.shas }
@@ -238,7 +206,7 @@ export async function syncOnce(
 
   saveSyncConfig({ ...cfg, shas: nextShas, lastSyncedAt: merged.updatedAt })
 
-  if (pushed && toPull.length) return { action: 'merged', data: merged, files: pushed }
+  if (pushed && (toPull.length || conflicts.length)) return { action: 'merged', data: merged, files: pushed }
   if (pushed) return { action: 'pushed', files: pushed }
   return { action: 'pulled', data: merged }
 }
@@ -275,6 +243,30 @@ function mergeFiles(
 
   next.updatedAt = new Date().toISOString()
   return next
+}
+
+/** 一個兩邊都改過的檔，用 base（這台上次同步的內容）做三方合併，寫回 AppData。 */
+function mergeConflict(d: AppData, path: string, baseText: string | undefined, remote: RemoteSnapshot): AppData {
+  if (path === META_PATH) {
+    const base = baseText ? parseMeta(baseText) : null
+    const local = parseMeta(serializeMeta(d))
+    const m = remote.meta ? mergeMeta(base, local, remote.meta) : local
+    return { ...d, settings: m.settings, wallets: m.wallets, accounts: m.accounts, categories: m.categories, fund: m.fund }
+  }
+  const month = path.slice(MONTH_DIR.length + 1, -3)
+  const base = baseText ? parseMonth(month, baseText) : null
+  const local = parseMonth(month, contentOf(d, path))
+  const rm = remote.months.find((m) => m.month === month) ?? null
+  const m = mergeMonth(base, local, rm)
+  const plans = { ...d.plans }
+  if (m.plan) plans[month] = m.plan
+  else delete plans[month]
+  return {
+    ...d,
+    plans,
+    txns: [...d.txns.filter((t) => t.date.slice(0, 7) !== month), ...m.txns],
+    updatedAt: new Date().toISOString(),
+  }
 }
 
 /** The serialised body of each file this device would write. */

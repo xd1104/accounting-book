@@ -139,6 +139,9 @@ export function daysSince(iso: string | undefined): number | null {
  */
 export type CloudState = 'off' | 'ok' | 'stuck'
 
+/** 同步連續失敗多久才算「卡住」、跳提醒。 */
+export const STUCK_AFTER_MS = 10 * 60_000
+
 /** How overdue a backup is, given the record count and when one was last taken. */
 export function backupStatus(
   txnCount: number,
@@ -156,7 +159,13 @@ export function backupStatus(
 }
 
 /** Map sync status onto the durability question the banner actually asks. */
-export function cloudState(status: string, hasConfig: boolean): CloudState {
+export function cloudState(status: string, hasConfig: boolean, failingSince?: string | null): CloudState {
   if (!hasConfig) return 'off'
-  return status === 'error' || status === 'conflict' ? 'stuck' : 'ok'
+  if (status === 'conflict') return 'stuck'
+  // 12-17：一次失敗（手機剛打開、網路還沒接上）會自己重試，不算卡住；連續失敗 10 分鐘以上才提醒。
+  if (status === 'error') {
+    const since = failingSince ? Date.parse(failingSince) : NaN
+    return Number.isFinite(since) && Date.now() - since < STUCK_AFTER_MS ? 'ok' : 'stuck'
+  }
+  return 'ok'
 }

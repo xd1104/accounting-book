@@ -79,7 +79,7 @@ export function Settings() {
   }
 
   const photoCount = data.txns.reduce((n, t) => n + (t.photos?.length ?? 0), 0)
-  const cloud = cloudState(sync.status, !!sync.config)
+  const cloud = cloudState(sync.status, !!sync.config, sync.failingSince)
   const backup = backupStatus(data.txns.length, data.settings.lastBackupAt, cloud)
 
   // 收合時的摘要。同步好好的就報平安，否則把「該備份了」直接寫在收合列上。

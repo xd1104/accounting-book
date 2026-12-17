@@ -77,6 +77,8 @@ export interface SyncInfo {
   error: string | null
   detail: string | null
   conflict: { remote: AppData; paths: string[] } | null
+  /** 這一串連續失敗從什麼時候開始；成功一次就清掉。 */
+  failingSince: string | null
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -176,6 +178,7 @@ export function StoreProvider({
       error: null,
       detail: null,
       conflict: null,
+      failingSince: null,
     }
   })
   /** Latest data, readable from async callbacks without stale closures. */
@@ -190,9 +193,25 @@ export function StoreProvider({
   const syncStatus = useRef(sync.status)
   syncStatus.current = sync.status
 
+  /** 同步跑到一半又有新的修改／觸發：跑完再補跑一次，不然那筆要等下次打開才會上傳。 */
+  const rerun = useRef(false)
+  /** 失敗後自動重試：5 秒、30 秒、2 分、之後每 5 分。 */
+  const failCount = useRef(0)
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** 最後一次同步成功時的資料；切出 App 時跟現在不同＝有還沒上傳的修改。 */
+  const syncedData = useRef<AppData | null>(null)
+
   const runSync = useCallback(async () => {
     const cfg = loadSyncConfig()
-    if (!cfg || syncing.current || syncHold.current > 0) return
+    if (!cfg || syncHold.current > 0) return
+    if (syncing.current) {
+      rerun.current = true
+      return
+    }
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current)
+      retryTimer.current = null
+    }
     // An unresolved conflict is waiting on the user, and every retry re-reads the
     // whole repo only to reach the same answer. Editing while the question is on
     // screen would otherwise fire one full read every few seconds.
@@ -213,6 +232,7 @@ export function StoreProvider({
 
       const synced =
         out.action === 'pulled' || out.action === 'merged' ? out.data : dataRef.current
+      syncedData.current = synced
       const photos = await syncPhotos(cfg, synced)
       // A deletion made on another device arrives as a record disappearing; the
       // photo it referenced is then dead weight in this device's storage too.
@@ -232,17 +252,37 @@ export function StoreProvider({
         lastSyncedAt: saved?.lastSyncedAt ?? null,
         conflict: null,
         error: null,
+        failingSince: null,
         detail: parts.length ? `照片：${parts.join('、')}` : null,
       }))
+      failCount.current = 0
     } catch (e) {
-      setSync((s) => ({ ...s, status: 'error', error: (e as Error).message || '同步失敗' }))
+      setSync((s) => ({
+        ...s,
+        status: 'error',
+        error: (e as Error).message || '同步失敗',
+        failingSince: s.failingSince ?? new Date().toISOString(),
+      }))
+      const delays = [5_000, 30_000, 120_000, 300_000]
+      const wait = delays[Math.min(failCount.current, delays.length - 1)]
+      failCount.current++
+      retryTimer.current = setTimeout(() => {
+        retryTimer.current = null
+        runSyncRef.current()
+      }, wait)
     } finally {
       syncing.current = false
+      if (rerun.current) {
+        rerun.current = false
+        setTimeout(() => runSyncRef.current(), 0)
+      }
       const after = afterSync.current
       afterSync.current = []
       after.forEach((f) => f())
     }
   }, [adopt])
+  const runSyncRef = useRef(runSync)
+  runSyncRef.current = runSync
 
   // Pull once on startup so a device that was edited elsewhere catches up.
   useEffect(() => {
@@ -259,24 +299,36 @@ export function StoreProvider({
     if (!ready) return
     let last = 0
     const onVisible = () => {
+      if (document.visibilityState === 'hidden') {
+        // 切出 App：有還沒上傳的修改就馬上傳，不等 debounce（iPhone 切走後頁面很快會被暫停）。
+        if (loadSyncConfig() && syncedData.current !== dataRef.current && dirty.current) runSync()
+        return
+      }
       if (document.visibilityState !== 'visible') return
       if (!loadSyncConfig()) return
       if (Date.now() - last < 30_000) return
       last = Date.now()
       runSync()
     }
+    // 網路恢復（地下室、飛航模式關掉）就馬上補同步，不等下一次重試。
+    const onOnline = () => {
+      if (loadSyncConfig()) runSync()
+    }
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('focus', onVisible)
+    window.addEventListener('online', onOnline)
     return () => {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
+      window.removeEventListener('online', onOnline)
     }
   }, [ready, runSync])
 
   // Push edits, debounced — typing an amount should not fire a commit per digit.
   useEffect(() => {
     if (!ready || !dirty.current || !loadSyncConfig()) return
-    const id = setTimeout(runSync, 4000)
+    // 12-17：4 秒 → 1 秒。記完一筆很快就切走的話，4 秒內 iPhone 可能已經把頁面暫停了。
+    const id = setTimeout(runSync, 1000)
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, ready])
@@ -488,6 +540,7 @@ export function StoreProvider({
           error: null,
           detail: null,
           conflict: null,
+          failingSince: null,
         })
         runSync()
       },
@@ -500,6 +553,7 @@ export function StoreProvider({
           error: null,
           detail: null,
           conflict: null,
+          failingSince: null,
         })
       },
       syncNow: runSync,

@@ -493,3 +493,10 @@ Benson 的**螢幕錄影**逐格看才分清楚：是 **iOS 回彈（rubber-band
 - Benson：「很少用到」，要**整個拿掉**。記一筆的相機按鈕、縮圖、明細列的照片頭像都刪了。
 - 舊記錄的 `photos` 欄位在 `migrate`（本機）和 `parseMonth`（雲端）一律丟掉 → 手機第一次同步會把月份檔推回去，
   `syncPhotos` 看到沒人引用就刪掉雲端 `data/photos/`，`pruneOrphans` 清掉手機 IndexedDB。所以 lib/photos.ts、syncPhotos 先留著當清理用。
+
+### 同步不用手動按（2026-12-17）
+- Benson：打開 App 右上角常跑出「同步沒在跑」、要去按同步很麻煩。原因：失敗一次（多半是剛打開網路還沒好）就停著等下次觸發。
+- 現在：**失敗自動重試**（5 秒、30 秒、2 分、之後每 5 分）＋ `online` 事件馬上補；**連續失敗 10 分鐘以上才跳提醒**（`cloudState` 的 `failingSince`，`STUCK_AFTER_MS`）。
+- **記完 1 秒就上傳**（原本 4 秒）；**切出 App 時有還沒上傳的修改就馬上傳**；同步跑到一半又有修改會補跑一次（`rerun`）。
+- **衝突不再跳「留哪份」**：`lib/merge3.ts` 三方合併，base＝`shas['<path>#local']`。逐筆比：一邊改用那邊、兩邊都改看 `updatedAt`（沒有就本機贏）、一邊刪另一邊沒改就刪。
+  衝突畫面（resolveSync）程式還在，但 syncOnce 已不會回 conflict。
