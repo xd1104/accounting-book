@@ -24,7 +24,7 @@ carryCash: true
 - {"name":"房租","emoji":"🏠","color":"#a855f7","kind":"fixed","id":"d60f942f-fe23-4069-af47-c6696d3480ff","order":6,"walletId":"6ef8599e-8f5f-4699-a07a-15ebaed3a7da"}
 - {"name":"火車交通","emoji":"🚆","color":"#6b7280","kind":"fixed","id":"0f2bbb0e-076e-4c41-9875-f8753d788389","order":7,"walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73"}
 - {"name":"電話費","emoji":"📱","color":"#84cc16","kind":"fixed","id":"8f6ffd97-8858-4fe8-bbd7-bb193a31cff1","order":8,"walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73"}
-- {"name":"旅遊費","emoji":"❤️","color":"#3b82f6","kind":"saving","id":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","order":9,"walletId":"db4467f8-894c-4604-8201-9df975cdaf57"}
+- {"name":"旅遊費","emoji":"❤️","color":"#3b82f6","kind":"saving","id":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","order":9,"walletId":"db4467f8-894c-4604-8201-9df975cdaf57","ledgerSince":"2026-12-16T16:00:00.000Z"}
 - {"name":"保險","emoji":"🏥","color":"#ec4899","kind":"fixed","id":"ff147f92-b2bd-4985-8209-62fc403b3dfb","order":10,"walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73"}
 - {"name":"出國基金","emoji":"✈️","color":"#f97316","kind":"other","id":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","order":11,"walletId":"db4467f8-894c-4604-8201-9df975cdaf57","ledgerSince":"2026-12-10T16:00:00.000Z"}
 - {"name":"還黏錢","emoji":"🐶","color":"#14b8a6","kind":"other","walletId":"6ef8599e-8f5f-4699-a07a-15ebaed3a7da","id":"042a3128-3a5f-456d-bb2f-df22c25d8a4f","order":12}
@@ -56,3 +56,4 @@ carryCash: true
 ## 基金
 
 - {"accountId":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","type":"in","amount":2000,"note":"12月存","date":"2026-12-11","id":"5efdfb7a-6853-496c-8bb3-44b3b98983a6","createdAt":"2026-12-11T08:33:25.084Z"}
+- {"accountId":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","type":"in","amount":6000,"note":"起始金額","date":"2026-12-17","id":"1741f52e-53ba-4217-a7cc-b4e4458f8b04","createdAt":"2026-12-17T07:08:52.000Z"}
