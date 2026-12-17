@@ -429,12 +429,22 @@ export interface CategoryTotal {
   share: number
 }
 
-export function categoryTotals(data: AppData, month: string, type: 'expense' | 'income'): CategoryTotal[] {
+/**
+ * `days`：只算週期開頭的前 N 天（跟上個月「同期」比用；這個月還沒過完，拿整個上個月比會失真）。
+ */
+export function categoryTotals(
+  data: AppData,
+  month: string,
+  type: 'expense' | 'income',
+  days?: number,
+): CategoryTotal[] {
   const byId = new Map<string, number>()
   const counts = new Map<string, number>()
   let sum = 0
+  const cutoff = days != null ? addDays(periodRange(month, data.settings.monthStartDay).start, days) : null
   for (const t of txnsInPeriod(data, month)) {
     if (t.type !== type) continue
+    if (cutoff && t.date >= cutoff) continue
     byId.set(t.categoryId, (byId.get(t.categoryId) ?? 0) + t.amount)
     counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1)
     sum += t.amount

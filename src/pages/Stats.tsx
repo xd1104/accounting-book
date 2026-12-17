@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { categoryTotals, dailyTotals, summarize } from '../lib/budget'
-import { addMonths, currentPeriod, formatMonthLabel, parseISODate } from '../lib/date'
+import { addMonths, currentPeriod, daysBetween, formatMonthLabel, parseISODate, periodRange, today } from '../lib/date'
 import { compact, money, percent } from '../lib/format'
 import { IconChevronL, IconChevronR } from '../components/icons'
 
@@ -16,6 +16,19 @@ export function Stats() {
   const s = useMemo(() => summarize(data, month), [data, month])
   const daily = useMemo(() => dailyTotals(data, month), [data, month])
   const cats = useMemo(() => categoryTotals(data, month, type), [data, month, type])
+
+  // 跟上個月比：這個月還沒過完就只拿上個月「同樣天數」來比，不然月初永遠看起來花很少。
+  const ongoing = month === currentPeriod(data.settings.monthStartDay)
+  const elapsed = ongoing
+    ? daysBetween(periodRange(month, data.settings.monthStartDay).start, today()) + 1
+    : undefined
+  const prev = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const c of categoryTotals(data, addMonths(month, -1), type, elapsed)) m.set(c.categoryId, c.total)
+    return m
+  }, [data, month, type, elapsed])
+  const prevSum = [...prev.values()].reduce((a, b) => a + b, 0)
+  const curSum = cats.reduce((a, b) => a + b.total, 0)
 
   // Cap the number of colour classes; the tail becomes one grey "其他" row.
   const ranked = useMemo(() => {
@@ -44,6 +57,11 @@ export function Stats() {
     () => months.map((m) => ({ month: m, total: summarize(data, m).expenseTotal })),
     [data, months],
   )
+  // 平均只算過完、有記帳的月份。
+  const fullMonths = monthlyTotals.filter(
+    (i) => i.total > 0 && i.month !== currentPeriod(data.settings.monthStartDay),
+  )
+  const avg = fullMonths.length ? Math.round(fullMonths.reduce((a, b) => a + b.total, 0) / fullMonths.length) : 0
 
   return (
     <div className="px-4 pb-6 space-y-3">
@@ -93,6 +111,13 @@ export function Stats() {
           </div>
         </div>
 
+        {ranked.length > 0 && prevSum > 0 && (
+          <div className="text-xs text-muted -mt-1 mb-3 tnum">
+            {ongoing ? '比上月同期' : '比上月'}{' '}
+            <Delta diff={curSum - prevSum} type={type} symbol={sym} />
+          </div>
+        )}
+
         {ranked.length === 0 ? (
           <div className="py-8 text-center text-sm text-faint">這個月沒有資料</div>
         ) : (
@@ -101,7 +126,14 @@ export function Stats() {
               <div key={c.categoryId}>
                 <div className="flex items-baseline gap-2 mb-1">
                   <span className="text-sm">{c.emoji}</span>
-                  <span className="text-sm flex-1 truncate">{c.name}</span>
+                  <span className="text-sm flex-1 min-w-0 truncate">
+                    {c.name}
+                    {c.categoryId !== '__other__' && prev.has(c.categoryId) && (
+                      <span className="text-[11px] ml-1.5 tnum">
+                        <Delta diff={c.total - (prev.get(c.categoryId) ?? 0)} type={type} symbol={sym} />
+                      </span>
+                    )}
+                  </span>
                   <span className="text-xs text-muted tnum">{percent(c.share)}</span>
                   <span className="text-sm font-semibold tnum w-20 text-right">
                     {money(c.total, sym)}
@@ -124,11 +156,25 @@ export function Stats() {
 
       {/* 6-period comparison */}
       <div className="bg-surface rounded-3xl p-4">
-        <div className="font-semibold text-sm mb-1">近 6 期支出</div>
-        <div className="text-xs text-muted mb-4">每一欄是一個記帳週期的總支出</div>
+        <div className="flex items-baseline justify-between mb-4">
+          <div className="font-semibold text-sm">近 6 個月支出</div>
+          {avg > 0 && <div className="text-xs text-muted tnum">平均 {money(avg, sym)}</div>}
+        </div>
         <MonthlyChart items={monthlyTotals} symbol={sym} current={month} />
       </div>
     </div>
+  )
+}
+
+/** 比上月多／少多少。支出變多是紅、變少是綠；收入反過來。 */
+function Delta({ diff, type, symbol }: { diff: number; type: 'expense' | 'income'; symbol: string }) {
+  if (diff === 0) return <span className="text-faint">持平</span>
+  const good = type === 'expense' ? diff < 0 : diff > 0
+  return (
+    <span className={good ? 'text-ok-ink' : 'text-bad'}>
+      {diff > 0 ? '↑' : '↓'}
+      {money(Math.abs(diff), symbol)}
+    </span>
   )
 }
 
