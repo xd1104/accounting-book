@@ -59,3 +59,4 @@ carryCash: true
 - {"accountId":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","type":"in","amount":6000,"note":"起始金額","date":"2026-12-17","id":"1741f52e-53ba-4217-a7cc-b4e4458f8b04","createdAt":"2026-12-17T07:08:52.000Z"}
 - {"accountId":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","type":"out","amount":1700,"note":"給肚台中住宿（1/2沐品居）","date":"2026-12-17","id":"03e63018-3669-498f-ba10-4e00e144fd28","createdAt":"2026-12-17T07:16:56.334Z"}
 - {"accountId":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","type":"out","amount":1200,"note":"給黏台東住宿（1/1春旅店）","date":"2026-12-17","id":"ce1b1296-112c-487a-baae-14eb2d627900","createdAt":"2026-12-17T07:18:27.627Z"}
+- {"accountId":"68dd74f1-f9b1-4085-ae6d-26e151b4fcd8","type":"out","amount":2725,"note":"給黏台北住宿（2/27WOW玩行旅）","date":"2026-12-17","id":"e6712260-1592-4375-9d9c-4da316376a76","createdAt":"2026-12-17T07:19:43.243Z"}
