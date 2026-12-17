@@ -23,6 +23,8 @@ export interface SyncConfig extends GitHubConfig {
   /** path -> sha of the version this device last read or wrote */
   shas: Record<string, string>
   lastSyncedAt: string | null
+  /** 舊版同步拉 meta.md 時漏了「## 基金」；沒這個標記的裝置要重拉一次 meta 補回來。 */
+  fundSynced?: boolean
 }
 
 /**
@@ -170,6 +172,13 @@ export async function syncOnce(
     return { action: 'pulled', data: remoteData }
   }
 
+  // 舊版拉 meta.md 時沒帶基金記錄：第一次用新版同步時，假裝雲端 meta 有變、整份重拉。
+  if (!cfg.fundSynced) {
+    const shas = { ...cfg.shas }
+    delete shas[META_PATH]
+    cfg = { ...cfg, shas, fundSynced: true }
+  }
+
   // Work out, per file, which side moved.
   const localFiles = fileMap(local)
   const remoteFiles: Record<string, string> = { [META_PATH]: remote.metaSha ?? '' }
@@ -249,6 +258,7 @@ function mergeFiles(
       next.wallets = remoteData.wallets
       next.accounts = remoteData.accounts
       next.categories = remoteData.categories
+      next.fund = remoteData.fund ?? []
       continue
     }
     const month = path.slice(MONTH_DIR.length + 1, -3)

@@ -61,7 +61,8 @@ npm run typecheck  # 型別檢查，改完該跑
 ### 獨立帳本（出國基金，2026-12-11）
 - Benson：「不想把出國基金跟日常花費紀錄混在一起」。所以拿出／額外存入存在 `AppData.fund`
   （`meta.md` 的 `## 基金` 段），**不是 Txn**：不扣零用錢、不進明細與統計。別改成記一筆支出。
-- 哪個分配項目有帳本＝`Account.ledgerSince` 有值（目前只有出國基金，他說其他項目不用管；沒有開關 UI，要加就改資料或補編輯器）。
+- 哪個分配項目有帳本＝`Account.ledgerSince` 有值（出國基金；**12-17 加旅遊費，起始 6,000**，名字維持「旅遊費」；沒有開關 UI，要加就改資料或補編輯器）。
+- **同步要帶 `fund`**：`sync.ts` 的 `mergeFiles` 拉 meta.md 時原本只拿 settings／wallets／accounts／categories，漏了 `fund` → 手機看到旅遊費帳本卻是 $0（12-17）。已補；舊裝置靠 `SyncConfig.fundSynced` 標記第一次重拉 meta。**meta 新增欄位時記得 mergeFiles 也要加。**
 - 每月分配打勾＝自動存入（`lib/fund.ts`，算出來的、不存檔），**只算 `doneAt >= ledgerSince`**：
   開帳本時的「起始金額 2,000」已經包含之前存的（他說「現在有 2000」，雖然 8～12 月分配合計 10,000）。
 - 入口：**首頁**今日卡下面一張卡（`FundCards`，他要放首頁；原本在分配頁最下面）→ `#/fund/<id>`。`## 基金` 段沒資料就不寫，舊 meta.md 不會變。
