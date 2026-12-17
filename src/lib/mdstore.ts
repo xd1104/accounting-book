@@ -198,7 +198,8 @@ export function parseMonth(month: string, text: string): MonthFile {
           rollover: fields.rollover !== false,
         }
       : null,
-    txns: txns.filter((t) => t && t.id && t.date),
+    // 照片功能 12-17 拿掉：舊記錄的 photos 欄位一律丟掉（同步就會把雲端照片當孤兒清掉）。
+    txns: txns.filter((t) => t && t.id && t.date).map(({ photos: _photos, ...t }) => t),
   }
 }
 

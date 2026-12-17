@@ -30,7 +30,6 @@ export function reconcileTxn(
     accountId: getPlan(data, month)?.allowanceAccountId ?? null,
     walletId,
     note: RECONCILE_NOTE,
-    photos: [],
     date: today(),
   }
 }

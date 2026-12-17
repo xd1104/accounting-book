@@ -3,14 +3,11 @@ import { useStore } from '../store'
 import type { TxnType } from '../lib/types'
 import { Sheet } from './Sheet'
 import { NumberPad, evalExpr, hasOperator } from './NumberPad'
-import { IconCamera, IconCheck, IconChevronR, IconTrash } from './icons'
+import { IconCheck, IconChevronR, IconTrash } from './icons'
 import { WALLET_KIND_LABEL } from '../lib/defaults'
 import { money } from '../lib/format'
 import { addDays, periodOf, today } from '../lib/date'
 import { getPlan } from '../lib/budget'
-import { uid } from '../lib/defaults'
-import { compressImage, deletePhotos, putPhoto } from '../lib/photos'
-import { PhotoThumb, PhotoViewer } from './Photo'
 import { WalletBadge } from './WalletBadge'
 import { useDeleteTxn } from '../lib/useDeleteTxn'
 import { RECONCILE_NOTE } from '../lib/reconcile'
@@ -35,15 +32,9 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
   const [date, setDate] = useState(today())
   const [walletId, setWalletId] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const [photos, setPhotos] = useState<string[]>([])
   /** The keypad covers half the sheet, so it stays down until the amount is tapped. */
   const [padOpen, setPadOpen] = useState(false)
   const [picker, setPicker] = useState<'category' | 'wallet' | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [viewing, setViewing] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  /** Photos written to IndexedDB during this session, dropped again if the sheet is cancelled. */
-  const addedRef = useRef<string[]>([])
   const savedRef = useRef(false)
 
   const categories = useMemo(
@@ -128,7 +119,6 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
       setDate(editing.date)
       setWalletId(editing.walletId)
       setNote(editing.note)
-      setPhotos(editing.photos ?? [])
     } else {
       setType('expense')
       setExpr('')
@@ -137,9 +127,7 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
       setDate(defaultDate ?? today())
       setWalletId(defaultWalletId)
       setNote('')
-      setPhotos([])
     }
-    addedRef.current = []
     savedRef.current = false
     setPadOpen(false)
     setPicker(null)
@@ -151,46 +139,19 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
     setCategoryId(lastUsedCategory(t))
   }
 
-  const attach = async (files: FileList) => {
-    setBusy(true)
-    try {
-      const ids: string[] = []
-      for (const file of Array.from(files).slice(0, 6)) {
-        if (!file.type.startsWith('image/')) continue
-        const blob = await compressImage(file)
-        const id = uid()
-        await putPhoto(id, blob)
-        addedRef.current.push(id)
-        ids.push(id)
-      }
-      setPhotos((p) => [...p, ...ids])
-    } catch {
-      alert('照片存不進去，可能是儲存空間滿了')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const amount = evalExpr(expr)
   const valid = amount > 0 && !!categoryId
 
   const submit = () => {
     if (!valid) return
     savedRef.current = true
-    // Photos taken off an existing record are only really deleted once we save.
-    const dropped = (editing?.photos ?? []).filter((id) => !photos.includes(id))
-    if (dropped.length) deletePhotos(dropped)
-
-    const payload = { type, amount, categoryId, accountId, walletId, note: note.trim(), date, photos }
+    const payload = { type, amount, categoryId, accountId, walletId, note: note.trim(), date }
     if (editing) updateTxn(editing.id, payload)
     else addTxn(payload)
     onClose()
   }
 
-  /** Cancelling should not leave photos behind in IndexedDB. */
   const cancel = () => {
-    if (!savedRef.current && addedRef.current.length) deletePhotos(addedRef.current)
-    addedRef.current = []
     onClose()
   }
 
@@ -368,7 +329,7 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
         />
       </div>
 
-      {/* 5. detail and photos */}
+      {/* 5. detail */}
       <div className="mt-2 space-y-2">
         <div className="flex gap-2">
           <textarea
@@ -383,46 +344,7 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
             }
             className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-surface2 text-ink text-sm outline-none placeholder:text-faint resize-none leading-relaxed"
           />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={busy}
-            className="shrink-0 w-[62px] rounded-xl bg-surface2 grid place-items-center text-muted active:scale-95 transition disabled:text-faint"
-            aria-label="加照片"
-          >
-            {busy ? (
-              <span className="text-[10px]">處理中</span>
-            ) : (
-              <>
-                <IconCamera className="w-5 h-5" />
-                <span className="text-[10px] mt-0.5">照片</span>
-              </>
-            )}
-          </button>
         </div>
-
-        {photos.length > 0 && (
-          <div className="flex gap-2 items-center overflow-x-auto pt-1 pb-1">
-            {photos.map((id) => (
-              <PhotoThumb
-                key={id}
-                id={id}
-                onClick={() => setViewing(id)}
-                onRemove={() => setPhotos((p) => p.filter((x) => x !== id))}
-              />
-            ))}
-          </div>
-        )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            if (e.target.files?.length) attach(e.target.files)
-            e.target.value = ''
-          }}
-        />
 
         <select
           value={accountId ?? ''}
@@ -437,8 +359,6 @@ export function TxnSheet({ open, onClose, editId, defaultDate }: Props) {
           ))}
         </select>
       </div>
-
-      <PhotoViewer id={viewing} onClose={() => setViewing(null)} />
 
       {/* category picker */}
       <Sheet open={picker === 'category'} onClose={() => setPicker(null)} title="選擇分類">

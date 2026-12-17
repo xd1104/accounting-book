@@ -238,7 +238,7 @@ export function Settings() {
             </>
           ) : (
             <>
-              資料和照片都存在這個瀏覽器裡。<b className="text-warn-ink">請定期匯出備份</b> —
+              資料都存在這個瀏覽器裡。<b className="text-warn-ink">請定期匯出備份</b> —
               清除瀏覽器資料、換裝置，或刪掉主畫面的 App，記錄都會一起消失且救不回來。
               <br />
               <span className="text-faint">

@@ -57,7 +57,7 @@ export function migrate(raw: unknown): AppData {
 
   // Existing transactions keep walletId null — "unspecified" is honest here,
   // guessing would invent a cash/bank split that was never recorded.
-  const txns = Array.isArray(d.txns) ? d.txns.map((t) => ({ ...t, walletId: t.walletId ?? null })) : []
+  const txns = Array.isArray(d.txns) ? d.txns.map(({ photos: _photos, ...t }) => ({ ...t, walletId: t.walletId ?? null })) : []
 
   return {
     version: DATA_VERSION,
