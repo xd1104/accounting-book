@@ -30,7 +30,7 @@ carryCash: true
 - {"name":"出國基金","emoji":"✈️","color":"#f97316","kind":"other","id":"1ede35ff-2f33-4511-bd5a-452a77b0cd18","order":11,"walletId":"db4467f8-894c-4604-8201-9df975cdaf57","ledgerSince":"2026-12-10T16:00:00.000Z"}
 - {"name":"還黏錢","emoji":"🐶","color":"#14b8a6","kind":"other","walletId":"6ef8599e-8f5f-4699-a07a-15ebaed3a7da","id":"042a3128-3a5f-456d-bb2f-df22c25d8a4f","order":12}
 - {"name":"卡費","emoji":"💳","color":"#8b5cf6","kind":"fixed","walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73","id":"8b3d1549-71c8-42cf-ba4d-c41c5d38ff6a","order":13}
-- {"name":"許芯紅包","emoji":"🧧","color":"#ef4444","kind":"other","walletId":"ca52fa3a-151c-4f83-bb76-9111d058fb73","id":"ad1acaa7-1e48-405d-bd1e-b8fd119ebf90","order":14}
+- {"name":"許芯紅包","emoji":"🧧","color":"#f97316","kind":"other","walletId":"547c861c-4042-4a1b-9af8-28faa580904f","id":"ad1acaa7-1e48-405d-bd1e-b8fd119ebf90","order":14}
 
 ## 分類
 
